@@ -1,61 +1,228 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050a12">
-  <title>BRH — Films • Séries • Animes</title>
+  <meta name="theme-color" content="#080510">
+  <meta name="description" content="BRH — Votre cinéma privé. Films, séries et animes.">
+  <title>BRH — Votre cinéma privé</title>
   <link rel="stylesheet" href="/style.css">
 </head>
+
 <body>
+
   <header class="topbar">
-    <a class="brand" href="/" aria-label="BRH accueil">
-      <img src="/logo-brh.png" alt="logo BRH" class="brand-logo">
+    <a class="brand" href="/" aria-label="BRH Accueil">
+      <img src="/logo-brh.png" alt="Logo BRH" class="brand-logo">
+    </a>
+
+    <div class="header-search">
+      <input
+        id="search"
+        class="search"
+        type="search"
+        placeholder="Rechercher un film, une série, un anime..."
+        aria-label="Rechercher dans le catalogue"
+      >
+    </div>
+
     <div class="top-actions">
-      <span class="secure"><span class="dot"></span> Accès privé</span>
-      <button id="logout" class="button button-outline">Déconnexion</button>
+      <button id="brh-ai" class="button button-ai" type="button">
+        BRH AI
+      </button>
+
+      <button
+        id="profile-button"
+        class="profile-button"
+        type="button"
+        aria-label="Ouvrir mon profil"
+        aria-expanded="false"
+      >
+        <span class="profile-icon">T</span>
+      </button>
+
+      <div id="profile-menu" class="profile-menu" hidden>
+        <a href="#history">Mon historique</a>
+        <a href="#account">Mon compte</a>
+        <a href="#settings">Paramètres</a>
+        <button id="logout" type="button">Déconnexion</button>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">BIENVENUE SUR BRH</p>
-        <h1>Votre prochain<br><span>coup de cœur</span> commence ici.</h1>
-        <p class="hero-text">Retrouvez vos films, séries et animes dans un seul espace.</p>
-        <a class="button button-primary" href="#catalogue">Explorer le catalogue <span aria-hidden="true">→</span></a>
+
+    <!-- BANNIÈRE PRINCIPALE -->
+    <section class="hero" id="home">
+      <div class="hero-background">
+        <img
+          src="/one-piece-banner.jpg"
+          alt="One Piece"
+          class="hero-image"
+        >
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orb orb-one"></div><div class="orb orb-two"></div>
-        <div class="art-card art-back">BRH</div>
-        <div class="art-card art-front"><span>BRH</span><small>YOUR PRIVATE CINEMA</small></div>
+
+      <div class="hero-overlay"></div>
+
+      <div class="hero-copy">
+        <p class="eyebrow">À LA UNE SUR BRH</p>
+
+        <h1>ONE PIECE</h1>
+
+        <div class="hero-meta">
+          <span>Anime</span>
+          <span>•</span>
+          <span>Aventure</span>
+          <span>•</span>
+          <span>Action</span>
+        </div>
+
+        <p class="hero-text">
+          Embarquez avec Luffy et son équipage dans une aventure
+          extraordinaire à la recherche du légendaire One Piece.
+        </p>
+
+        <button id="featured-play" class="button button-primary" type="button">
+          Visionner en VF
+        </button>
       </div>
     </section>
 
-    <section id="catalogue" class="catalogue">
+    <!-- HISTORIQUE -->
+    <section class="content-section" id="history">
       <div class="section-heading">
-        <div><p class="eyebrow">À DÉCOUVRIR</p><h2>Le catalogue</h2></div>
-        <input id="search" class="search" type="search" placeholder="Rechercher un titre…" aria-label="Rechercher un titre">
+        <div>
+          <p class="eyebrow">REPRENDRE VOTRE SÉANCE</p>
+          <h2>Continuer à regarder</h2>
+        </div>
       </div>
-      <div class="filters" role="group" aria-label="Filtrer le catalogue">
-        <button class="filter active" data-filter="all">Tout</button>
-        <button class="filter" data-filter="film">Films</button>
-        <button class="filter" data-filter="serie">Séries</button>
-        <button class="filter" data-filter="anime">Animes</button>
-      </div>
-      <div id="catalog" class="grid">
-        <div class="empty-state">Chargement du catalogue…</div>
+
+      <div id="history-list" class="history-list">
+        <p class="empty-state">
+          Votre historique apparaîtra ici.
+        </p>
       </div>
     </section>
+
+    <!-- CATALOGUE -->
+    <section class="content-section" id="catalogue">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">VOTRE CINÉMA PRIVÉ</p>
+          <h2>Explorer le catalogue</h2>
+        </div>
+      </div>
+
+      <div class="filters" role="group" aria-label="Catégories du catalogue">
+        <button class="filter active" data-filter="all" type="button">Tout</button>
+        <button class="filter" data-filter="film" type="button">Films</button>
+        <button class="filter" data-filter="serie" type="button">Séries</button>
+        <button class="filter" data-filter="anime" type="button">Animes</button>
+      </div>
+
+      <div class="section-heading">
+        <h2>Tous les contenus</h2>
+      </div>
+
+      <div id="catalog" class="grid">
+        <div class="empty-state">Chargement du catalogue...</div>
+      </div>
+
+    </section>
+
+    <!-- GENRES -->
+    <section class="content-section" id="genres">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">À VOUS DE CHOISIR</p>
+          <h2>Explorer par genre</h2>
+        </div>
+      </div>
+
+      <div class="genre-list">
+        <button type="button" data-genre="action">Action</button>
+        <button type="button" data-genre="aventure">Aventure</button>
+        <button type="button" data-genre="comedie">Comédie</button>
+        <button type="button" data-genre="drame">Drame</button>
+        <button type="button" data-genre="fantastique">Fantastique</button>
+        <button type="button" data-genre="horreur">Horreur</button>
+        <button type="button" data-genre="romance">Romance</button>
+        <button type="button" data-genre="science-fiction">Science-fiction</button>
+        <button type="button" data-genre="sport">Sport</button>
+        <button type="button" data-genre="thriller">Thriller</button>
+      </div>
+    </section>
+
+    <!-- PROFIL -->
+    <section class="content-section profile-section" id="account">
+      <p class="eyebrow">ESPACE PERSONNEL</p>
+      <h2>Mon espace BRH</h2>
+      <p>Retrouvez votre compte et vos préférences.</p>
+      <div id="settings">
+        <a href="#home">Retour à l'accueil</a>
+      </div>
+    </section>
+
   </main>
 
+  <!-- NAVIGATION MOBILE -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <a href="#home">
+      <span>⌂</span>
+      <small>Accueil</small>
+    </a>
+
+    <a href="#catalogue" data-nav-filter="film">
+      <span>▣</span>
+      <small>Films</small>
+    </a>
+
+    <a href="#catalogue" data-nav-filter="serie">
+      <span>▤</span>
+      <small>Séries</small>
+    </a>
+
+    <a href="#catalogue" data-nav-filter="anime">
+      <span>✦</span>
+      <small>Animes</small>
+    </a>
+
+    <a href="#account">
+      <span>●</span>
+      <small>Profil</small>
+    </a>
+  </nav>
+
+  <!-- LECTEUR VIDÉO -->
   <dialog id="player-dialog" class="player-dialog">
-    <div class="dialog-head"><div><p class="eyebrow">LECTEUR BRH</p><h2 id="player-title">Lecture</h2></div><button id="close-player" class="close" aria-label="Fermer">×</button></div>
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">LECTEUR BRH</p>
+        <h2 id="player-title">Lecture</h2>
+      </div>
+
+      <button
+        id="close-player"
+        class="close"
+        type="button"
+        aria-label="Fermer le lecteur"
+      >×</button>
+    </div>
+
     <video id="player" controls playsinline preload="metadata"></video>
-    <p id="player-note" class="player-note">La lecture dépend de la disponibilité et des droits de la source vidéo.</p>
+
+    <p id="player-note" class="player-note">
+      La lecture dépend de la disponibilité et des droits de la source vidéo.
+    </p>
   </dialog>
 
-  <footer>BRH · Prototype privé · Tous droits des contenus réservés à leurs ayants droit.</footer>
+  <footer>
+    BRH · Votre cinéma privé · Prototype
+  </footer>
+
   <script src="/app.js"></script>
+
 </body>
 </html>
