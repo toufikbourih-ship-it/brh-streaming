@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050a12">
+  <title>BRH — Films • Séries • Animes</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="BRH accueil">
+      <span class="brand-mark">BRH</span>
+      <span class="brand-sub">FILMS · SÉRIES · ANIMES</span>
+    </a>
+    <div class="top-actions">
+      <span class="secure"><span class="dot"></span> Accès privé</span>
+      <button id="logout" class="button button-outline">Déconnexion</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">BIENVENUE SUR BRH</p>
+        <h1>Votre prochain<br><span>coup de cœur</span> commence ici.</h1>
+        <p class="hero-text">Retrouvez vos films, séries et animes dans un seul espace.</p>
+        <a class="button button-primary" href="#catalogue">Explorer le catalogue <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orb orb-one"></div><div class="orb orb-two"></div>
+        <div class="art-card art-back">BRH</div>
+        <div class="art-card art-front"><span>BRH</span><small>YOUR PRIVATE CINEMA</small></div>
+      </div>
+    </section>
+
+    <section id="catalogue" class="catalogue">
+      <div class="section-heading">
+        <div><p class="eyebrow">À DÉCOUVRIR</p><h2>Le catalogue</h2></div>
+        <input id="search" class="search" type="search" placeholder="Rechercher un titre…" aria-label="Rechercher un titre">
+      </div>
+      <div class="filters" role="group" aria-label="Filtrer le catalogue">
+        <button class="filter active" data-filter="all">Tout</button>
+        <button class="filter" data-filter="film">Films</button>
+        <button class="filter" data-filter="serie">Séries</button>
+        <button class="filter" data-filter="anime">Animes</button>
+      </div>
+      <div id="catalog" class="grid">
+        <div class="empty-state">Chargement du catalogue…</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="player-dialog" class="player-dialog">
+    <div class="dialog-head"><div><p class="eyebrow">LECTEUR BRH</p><h2 id="player-title">Lecture</h2></div><button id="close-player" class="close" aria-label="Fermer">×</button></div>
+    <video id="player" controls playsinline preload="metadata"></video>
+    <p id="player-note" class="player-note">La lecture dépend de la disponibilité et des droits de la source vidéo.</p>
+  </dialog>
+
+  <footer>BRH · Prototype privé · Tous droits des contenus réservés à leurs ayants droit.</footer>
+  <script src="/app.js"></script>
+</body>
+</html>
