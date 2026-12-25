@@ -1,17 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080510">
-  <meta name="description" content="BRH — Votre cinéma privé. Films, séries et animes.">
+  <meta name="description" content="BRH — Votre cinéma privé. Films, séries et animés.">
   <title>BRH — Votre cinéma privé</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 
 <body>
 
+  <!-- EN-TÊTE -->
   <header class="topbar">
     <a class="brand" href="/" aria-label="BRH Accueil">
       <img src="/logo-brh.png" alt="Logo BRH" class="brand-logo">
@@ -24,6 +24,7 @@
         type="search"
         placeholder="Rechercher un film, une série, un anime..."
         aria-label="Rechercher dans le catalogue"
+        autocomplete="off"
       >
     </div>
 
@@ -53,8 +54,9 @@
 
   <main>
 
-    <!-- BANNIÈRE PRINCIPALE -->
-    <section class="hero" id="home">
+    <!-- ACCUEIL / BANNIÈRE PRINCIPALE -->
+    <section class="hero" id="home" aria-label="À la une">
+
       <div class="hero-background">
         <img
           src="/one-piece-banner.jpg"
@@ -83,14 +85,182 @@
           extraordinaire à la recherche du légendaire One Piece.
         </p>
 
-        <button id="featured-play" class="button button-primary" type="button">
-          Visionner en VF
+        <button
+          id="featured-play"
+          class="button button-primary"
+          type="button"
+        >
+          Découvrir One Piece
         </button>
       </div>
+
+      <div class="hero-indicators" aria-hidden="true">
+        <span class="active"></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
     </section>
 
-    <!-- HISTORIQUE -->
+    <!-- FICHE DÉTAILLÉE DU PROGRAMME -->
+    <section
+      id="detail-page"
+      class="detail-page"
+      aria-label="Fiche détaillée du programme"
+      hidden
+    >
+
+      <!-- GRANDE IMAGE HORIZONTALE -->
+      <div class="detail-banner">
+
+        <img
+          id="detail-banner-image"
+          class="detail-banner-image"
+          alt=""
+        >
+
+        <div class="detail-banner-overlay"></div>
+
+        <button
+          id="detail-back"
+          class="detail-back"
+          type="button"
+        >
+          ← Retour
+        </button>
+
+      </div>
+
+      <!-- INFORMATIONS PRINCIPALES -->
+      <div class="detail-main">
+
+        <div class="detail-header">
+
+          <!-- AFFICHE ORIGINALE -->
+          <img
+            id="detail-poster"
+            class="detail-poster"
+            alt="Affiche du programme"
+          >
+
+          <!-- TITRE ET INFORMATIONS -->
+          <div class="detail-heading">
+
+            <p id="detail-type" class="eyebrow">
+              ANIMÉ
+            </p>
+
+            <h1 id="detail-title">ONE PIECE</h1>
+
+            <p id="detail-meta" class="detail-meta">
+              Série TV · 1999 · En cours
+            </p>
+
+            <!-- FAVORIS ET WATCHLIST -->
+            <div class="detail-actions">
+
+              <button
+                id="detail-favorite"
+                class="button button-outline"
+                type="button"
+                aria-pressed="false"
+              >
+                ♡ Ajouter aux favoris
+              </button>
+
+              <button
+                id="detail-watchlist"
+                class="button button-outline"
+                type="button"
+                aria-pressed="false"
+              >
+                + Ajouter à ma Watchlist
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- SYNOPSIS -->
+        <section class="detail-section" id="detail-synopsis">
+
+          <p class="eyebrow">L'HISTOIRE</p>
+
+          <h2>Synopsis</h2>
+
+          <p id="detail-description" class="detail-description">
+            Embarquez avec Monkey D. Luffy et son équipage
+            dans une aventure extraordinaire à la recherche
+            du légendaire One Piece.
+          </p>
+
+        </section>
+
+        <!-- GENRES -->
+        <section class="detail-section" id="detail-genres-section">
+
+          <p class="eyebrow">SON UNIVERS</p>
+
+          <h2>Genres</h2>
+
+          <div id="detail-genres" class="detail-genres">
+
+            <button type="button" data-genre="action">Action</button>
+            <button type="button" data-genre="aventure">Aventure</button>
+            <button type="button" data-genre="comedie">Comédie</button>
+            <button type="button" data-genre="drame">Drame</button>
+            <button type="button" data-genre="fantastique">Fantastique</button>
+            <button type="button" data-genre="shonen">Shōnen</button>
+
+          </div>
+
+        </section>
+
+        <!-- SAISONS ET ÉPISODES -->
+        <section
+          class="detail-section"
+          id="detail-seasons-section"
+        >
+
+          <p class="eyebrow">VOTRE PROGRAMME</p>
+
+          <h2>Saisons et épisodes</h2>
+
+          <div class="season-selector">
+
+            <label for="detail-season">
+              Sélectionner une saison
+            </label>
+
+            <select id="detail-season" class="detail-season">
+              <option value="">
+                Choisir une saison
+              </option>
+            </select>
+
+          </div>
+
+          <!-- LES ÉPISODES SERONT AJOUTÉS PAR APP.JS -->
+          <div id="detail-episodes" class="detail-episodes">
+
+            <p class="empty-state">
+              Sélectionnez une saison pour afficher les épisodes.
+            </p>
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </section>
+
+    <!-- HISTORIQUE / REPRISE DE LECTURE -->
     <section class="content-section" id="history">
+
       <div class="section-heading">
         <div>
           <p class="eyebrow">REPRENDRE VOTRE SÉANCE</p>
@@ -99,10 +269,13 @@
       </div>
 
       <div id="history-list" class="history-list">
+
         <p class="empty-state">
           Votre historique apparaîtra ici.
         </p>
+
       </div>
+
     </section>
 
     <!-- CATALOGUE -->
@@ -115,25 +288,61 @@
         </div>
       </div>
 
+      <!-- FILTRES -->
       <div class="filters" role="group" aria-label="Catégories du catalogue">
-        <button class="filter active" data-filter="all" type="button">Tout</button>
-        <button class="filter" data-filter="film" type="button">Films</button>
-        <button class="filter" data-filter="serie" type="button">Séries</button>
-        <button class="filter" data-filter="anime" type="button">Animes</button>
+
+        <button
+          class="filter active"
+          data-filter="all"
+          type="button"
+        >
+          Tout
+        </button>
+
+        <button
+          class="filter"
+          data-filter="film"
+          type="button"
+        >
+          Films
+        </button>
+
+        <button
+          class="filter"
+          data-filter="serie"
+          type="button"
+        >
+          Séries
+        </button>
+
+        <button
+          class="filter"
+          data-filter="anime"
+          type="button"
+        >
+          Animes
+        </button>
+
       </div>
 
       <div class="section-heading">
         <h2>Tous les contenus</h2>
       </div>
 
+      <!-- CONTENUS CHARGÉS PAR APP.JS -->
       <div id="catalog" class="grid">
-        <div class="empty-state">Chargement du catalogue...</div>
+
+        <div class="empty-state">
+          Chargement du catalogue...
+        </div>
+
       </div>
 
     </section>
 
-    <!-- GENRES -->
+    <!-- GENRES DU CATALOGUE -->
     <section class="content-section" id="genres">
+
       <div class="section-heading">
         <div>
           <p class="eyebrow">À VOUS DE CHOISIR</p>
@@ -142,6 +351,7 @@
       </div>
 
       <div class="genre-list">
+
         <button type="button" data-genre="action">Action</button>
         <button type="button" data-genre="aventure">Aventure</button>
         <button type="button" data-genre="comedie">Comédie</button>
@@ -152,52 +362,89 @@
         <button type="button" data-genre="science-fiction">Science-fiction</button>
         <button type="button" data-genre="sport">Sport</button>
         <button type="button" data-genre="thriller">Thriller</button>
+        <button type="button" data-genre="shonen">Shōnen</button>
+
       </div>
+
     </section>
 
     <!-- PROFIL -->
-    <section class="content-section profile-section" id="account">
+    <section
+      class="content-section profile-section"
+      id="account"
+    >
+
       <p class="eyebrow">ESPACE PERSONNEL</p>
+
       <h2>Mon espace BRH</h2>
-      <p>Retrouvez votre compte et vos préférences.</p>
+
+      <p>
+        Retrouvez votre compte et vos préférences.
+      </p>
+
       <div id="settings">
-        <a href="#home">Retour à l'accueil</a>
+
+        <a href="#history">
+          Mon historique
+        </a>
+
+        <a href="#home">
+          Retour à l'accueil
+        </a>
+
       </div>
+
     </section>
 
   </main>
 
   <!-- NAVIGATION MOBILE -->
   <nav class="bottom-nav" aria-label="Navigation principale">
-    <a href="#home">
+
+    <a href="#home" class="bottom-nav-item active">
       <span>⌂</span>
       <small>Accueil</small>
     </a>
 
-    <a href="#catalogue" data-nav-filter="film">
+    <a
+      href="#catalogue"
+      class="bottom-nav-item"
+      data-nav-filter="film"
+    >
       <span>▣</span>
       <small>Films</small>
     </a>
 
-    <a href="#catalogue" data-nav-filter="serie">
+    <a
+      href="#catalogue"
+      class="bottom-nav-item"
+      data-nav-filter="serie"
+    >
       <span>▤</span>
       <small>Séries</small>
     </a>
 
-    <a href="#catalogue" data-nav-filter="anime">
+    <a
+      href="#catalogue"
+      class="bottom-nav-item"
+      data-nav-filter="anime"
+    >
       <span>✦</span>
       <small>Animes</small>
     </a>
 
-    <a href="#account">
+    <a href="#account" class="bottom-nav-item">
       <span>●</span>
       <small>Profil</small>
     </a>
+
   </nav>
 
   <!-- LECTEUR VIDÉO -->
   <dialog id="player-dialog" class="player-dialog">
+
     <div class="dialog-head">
+
       <div>
         <p class="eyebrow">LECTEUR BRH</p>
         <h2 id="player-title">Lecture</h2>
@@ -208,16 +455,26 @@
         class="close"
         type="button"
         aria-label="Fermer le lecteur"
-      >×</button>
+      >
+        ×
+      </button>
+
     </div>
 
-    <video id="player" controls playsinline preload="metadata"></video>
+    <video
+      id="player"
+      controls
+      playsinline
+      preload="metadata"
+    ></video>
 
     <p id="player-note" class="player-note">
       La lecture dépend de la disponibilité et des droits de la source vidéo.
     </p>
+
   </dialog>
 
+  <!-- PIED DE PAGE -->
   <footer>
     BRH · Votre cinéma privé · Prototype
   </footer>
@@ -226,3 +483,5 @@
 
 </body>
 </html>
+```
+
