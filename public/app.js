@@ -1,265 +1,632 @@
 
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080610">
-  <meta name="description" content="BRH — Votre cinéma privé. Films, séries et animés.">
-  <title>BRH — Votre cinéma privé</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
+/* =====================================================
+   BRH — APPLICATION PRINCIPALE
+   Recherche, catalogue, fiches, favoris, historique,
+   saisons, épisodes et lecteur vidéo.
+===================================================== */
 
-<body>
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-  <!-- EN-TÊTE -->
-  <header class="topbar">
+const catalogEl = $("#catalog");
+const searchEl = $("#search");
+const filters = $$(".filter");
+const dialog = $("#player-dialog");
+const player = $("#player");
 
-    <a class="brand" href="/" aria-label="Accueil BRH">
-      <img src="/logo-brh.png" alt="BRH" class="brand-logo">
-    </a>
+let items = [];
+let activeFilter = "all";
+let activeGenre = "all";
+let currentItem = null;
+let currentEpisode = null;
 
-    <div class="header-search">
-      <label class="sr-only" for="search">Rechercher un contenu</label>
-      <span aria-hidden="true">⌕</span>
-      <input
-        id="search"
-        class="search"
-        type="search"
-        placeholder="Films, séries, animés..."
-        autocomplete="off"
-      >
-    </div>
+const STORAGE = {
+  favorites: "brh_favorites",
+  watchlist: "brh_watchlist",
+  history: "brh_history"
+};
 
-    <div class="top-actions">
-      <button id="brh-ai" class="ai-button" type="button">
-        ✦ <span>BRH AI</span>
-      </button>
+function readStorage(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || [];
+  } catch {
+    return [];
+  }
+}
 
-      <button id="profile-button" class="profile-button" type="button"
-        aria-label="Ouvrir mon profil">
-        <span class="profile-avatar">T</span>
-      </button>
+function saveStorage(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
 
-      <div id="profile-menu" class="profile-menu" hidden>
-        <a href="#historique">Historique</a>
-        <a href="#mon-compte">Mon compte</a>
-        <a href="#parametres">Paramètres</a>
-        <button id="logout" type="button">Déconnexion</button>
+let favorites = readStorage(STORAGE.favorites);
+let watchlist = readStorage(STORAGE.watchlist);
+let history = readStorage(STORAGE.history);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function label(type) {
+  return ({
+    film: "Film",
+    serie: "Série",
+    anime: "Animé"
+  })[type] || "Contenu";
+}
+
+function itemId(item) {
+  return String(item.id ?? item.slug ?? item.title);
+}
+
+function findItem(id) {
+  return items.find(item => itemId(item) === String(id));
+}
+
+/* =====================================================
+   AFFICHAGE DU CATALOGUE
+===================================================== */
+
+function render() {
+  if (!catalogEl) return;
+
+  const q = searchEl?.value.trim().toLocaleLowerCase("fr") || "";
+
+  const shown = items.filter(item => {
+    const searchable = [
+      item.title,
+      item.description,
+      ...(item.genres || [])
+    ].join(" ").toLocaleLowerCase("fr");
+
+    const matchesSearch = searchable.includes(q);
+    const matchesType =
+      activeFilter === "all" || item.type === activeFilter;
+
+    const genres = item.genres || [];
+    const matchesGenre =
+      activeGenre === "all" ||
+      genres.some(genre =>
+        genre.toLocaleLowerCase("fr") === activeGenre.toLocaleLowerCase("fr")
+      );
+
+    return matchesSearch && matchesType && matchesGenre;
+  });
+
+  catalogEl.innerHTML = "";
+
+  if (!shown.length) {
+    catalogEl.innerHTML =
+      '<div class="empty-state">Aucun contenu ne correspond à ta recherche.</div>';
+    return;
+  }
+
+  shown.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "movie-card";
+    card.tabIndex = 0;
+
+    const poster = item.thumbnail
+      ? `<img src="${escapeHTML(item.thumbnail)}" alt="">`
+      : "BRH";
+
+    card.innerHTML = `
+      <div class="poster">${poster}</div>
+      <div class="card-info">
+        <p class="card-title">${escapeHTML(item.title)}</p>
+        <span class="card-type">${label(item.type)} · VF</span>
       </div>
-    </div>
+    `;
 
-  </header>
+    card.addEventListener("click", () => openDetail(item));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openDetail(item);
+      }
+    });
 
-  <main>
+    catalogEl.appendChild(card);
+  });
+}
 
-    <!-- ACCUEIL / BANNIÈRE -->
-    <section class="hero" aria-label="À la une">
+/* =====================================================
+   CHARGEMENT DU CATALOGUE
+===================================================== */
 
-      <div class="hero-background">
-        <img
-          src="/one-piece-banner.jpg"
-          alt="One Piece"
-          class="hero-image"
-        >
-      </div>
+async function loadCatalog() {
+  if (!catalogEl) return;
 
-      <div class="hero-overlay"></div>
+  try {
+    const response = await fetch("/api/catalog", {
+      credentials: "same-origin"
+    });
 
-      <div class="hero-copy">
-        <p class="eyebrow">À LA UNE SUR BRH</p>
+    if (response.status === 401) {
+      location.replace("/");
+      return;
+    }
 
-        <h1>ONE PIECE</h1>
+    if (!response.ok) {
+      throw new Error("Catalogue indisponible");
+    }
 
-        <div class="hero-metadata">
-          <span>Anime</span>
-          <span>•</span>
-          <span>Aventure</span>
-          <span>•</span>
-          <span>Action</span>
-        </div>
+    items = await response.json();
 
-        <p class="hero-text">
-          Embarquez avec Monkey D. Luffy et son équipage
-          dans une aventure extraordinaire à la recherche
-          du légendaire One Piece.
-        </p>
+    render();
+    renderHistory();
+    renderFeatured();
+  } catch (error) {
+    console.error(error);
+    catalogEl.innerHTML =
+      '<div class="empty-state">Impossible de charger le catalogue pour le moment.</div>';
+  }
+}
 
-        <div class="hero-actions">
-          <a href="#catalogue" class="button button-primary">
-            Découvrir le catalogue →
-          </a>
-        </div>
-      </div>
+/* =====================================================
+   PAGE DÉTAILLÉE D'UN PROGRAMME
+===================================================== */
 
-      <div class="hero-indicators" aria-hidden="true">
-        <span class="active"></span>
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
+function openDetail(item) {
+  currentItem = item;
 
-    </section>
+  const detailPage = $("#detail-page");
 
-    <!-- REPRISE DE LECTURE -->
-    <section id="historique" class="content-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">À REPRENDRE</p>
-          <h2>Reprenez votre visionnage</h2>
-        </div>
-      </div>
+  if (!detailPage) {
+    // Si la fiche n'est pas encore présente dans index.html,
+    // on utilise le lecteur existant plutôt que de bloquer.
+    play(item);
+    return;
+  }
 
-      <div id="history-list" class="horizontal-list">
-        <p class="empty-state">
-          Ton historique de visionnage apparaîtra ici.
-        </p>
-      </div>
-    </section>
+  const banner = $("#detail-banner-image");
+  const poster = $("#detail-poster");
+  const type = $("#detail-type");
+  const title = $("#detail-title");
+  const meta = $("#detail-meta");
+  const description = $("#detail-description");
+  const genres = $("#detail-genres");
 
-    <!-- CATALOGUE -->
-    <section id="catalogue" class="content-section catalogue">
+  if (banner) {
+    banner.style.backgroundImage = item.banner
+      ? `url("${item.banner}")`
+      : item.thumbnail
+        ? `url("${item.thumbnail}")`
+        : "none";
+  }
 
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">TON UNIVERS</p>
-          <h2>Explorer BRH</h2>
-        </div>
-      </div>
+  if (poster) {
+    poster.innerHTML = item.thumbnail
+      ? `<img src="${escapeHTML(item.thumbnail)}" alt="">`
+      : "BRH";
+  }
 
-      <nav class="category-nav" aria-label="Rubriques du catalogue">
-        <a href="#catalogue" class="category-link active">Tout</a>
-        <a href="#films" class="category-link">Films</a>
-        <a href="#series" class="category-link">Séries</a>
-        <a href="#animes" class="category-link">Animés</a>
-        <a href="#recent" class="category-link">Nouveautés</a>
-        <a href="#genres" class="category-link">Genres</a>
-      </nav>
+  if (type) type.textContent = label(item.type);
+  if (title) title.textContent = item.title || "";
+  if (meta) {
+    meta.textContent = [
+      item.year,
+      item.duration,
+      item.seasons ? `${item.seasons.length} saisons` : ""
+    ].filter(Boolean).join(" · ");
+  }
 
-      <!-- FILTRES EXISTANTS CONSERVÉS POUR APP.JS -->
-      <div class="filters" role="group" aria-label="Filtrer le catalogue">
-        <button class="filter active" data-filter="all" type="button">Tout</button>
-        <button class="filter" data-filter="film" type="button">Films</button>
-        <button class="filter" data-filter="serie" type="button">Séries</button>
-        <button class="filter" data-filter="anime" type="button">Animés</button>
-      </div>
+  if (description) {
+    description.textContent =
+      item.description || "Aucun synopsis disponible pour le moment.";
+  }
 
-      <div id="films" class="catalogue-subsection">
-        <h3>Films et découvertes</h3>
-      </div>
+  if (genres) {
+    genres.innerHTML = "";
+    (item.genres || []).forEach(genre => {
+      const tag = document.createElement("span");
+      tag.className = "genre-tag";
+      tag.textContent = genre;
+      genres.appendChild(tag);
+    });
+  }
 
-      <div id="series" class="catalogue-subsection">
-        <h3>Séries</h3>
-      </div>
+  updateDetailButtons();
+  renderSeasons(item);
 
-      <div id="animes" class="catalogue-subsection">
-        <h3>Animés</h3>
-      </div>
+  // Masquer la page d'accueil et afficher la fiche
+  const homeSections = [
+    $(".hero"),
+    $("#history"),
+    $("#historique"),
+    $("#catalogue"),
+    $(".bottom-nav")
+  ];
 
-      <div id="recent" class="catalogue-subsection">
-        <h3>Récemment ajoutés</h3>
-      </div>
+  homeSections.forEach(section => {
+    if (section) section.hidden = true;
+  });
 
-      <!-- APP.JS AFFICHE ACTUELLEMENT LES CONTENUS ICI -->
-      <div id="catalog" class="grid">
-        <div class="empty-state">Chargement du catalogue...</div>
-      </div>
+  detailPage.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-    </section>
+function closeDetail() {
+  const detailPage = $("#detail-page");
+  if (detailPage) detailPage.hidden = true;
 
-    <!-- GENRES -->
-    <section id="genres" class="content-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">SELON TES ENVIES</p>
-          <h2>Explorer par genre</h2>
-        </div>
-      </div>
+  [
+    $(".hero"),
+    $("#history"),
+    $("#historique"),
+    $("#catalogue"),
+    $(".bottom-nav")
+  ].forEach(section => {
+    if (section) section.hidden = false;
+  });
 
-      <div class="genre-grid">
-        <button class="genre-card" type="button" data-genre="Action">Action</button>
-        <button class="genre-card" type="button" data-genre="Aventure">Aventure</button>
-        <button class="genre-card" type="button" data-genre="Amitié">Amitié</button>
-        <button class="genre-card" type="button" data-genre="Amour">Amour</button>
-        <button class="genre-card" type="button" data-genre="Comédie">Comédie</button>
-        <button class="genre-card" type="button" data-genre="Drame">Drame</button>
-        <button class="genre-card" type="button" data-genre="Fantastique">Fantastique</button>
-        <button class="genre-card" type="button" data-genre="Horreur">Horreur</button>
-        <button class="genre-card" type="button" data-genre="Science-fiction">Science-fiction</button>
-        <button class="genre-card" type="button" data-genre="Romance">Romance</button>
-        <button class="genre-card" type="button" data-genre="Thriller">Thriller</button>
-        <button class="genre-card" type="button" data-genre="Sport">Sport</button>
-      </div>
-    </section>
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-    <!-- PROFIL -->
-    <section id="mon-compte" class="content-section profile-section">
-      <p class="eyebrow">ESPACE PERSONNEL</p>
-      <h2>Mon compte</h2>
-      <p>Retrouve tes contenus et tes préférences BRH.</p>
+$("#detail-back")?.addEventListener("click", closeDetail);
 
-      <div id="parametres" class="profile-links">
-        <a href="#historique">◷ Historique de visionnage</a>
-        <a href="#catalogue">⚙ Paramètres</a>
-        <button id="profile-logout" type="button">Déconnexion</button>
-      </div>
-    </section>
+/* =====================================================
+   FAVORIS ET WATCHLIST
+===================================================== */
 
-  </main>
+function toggleSaved(listName, storageKey, item) {
+  const id = itemId(item);
+  let list = listName === "favorites" ? favorites : watchlist;
 
-  <!-- NAVIGATION MOBILE -->
-  <nav class="bottom-nav" aria-label="Navigation principale">
-    <a href="#" class="bottom-nav-item active">
-      <span>⌂</span>
-      <small>Accueil</small>
-    </a>
+  if (list.includes(id)) {
+    list = list.filter(savedId => savedId !== id);
+  } else {
+    list.push(id);
+  }
 
-    <a href="#films" class="bottom-nav-item">
-      <span>▣</span>
-      <small>Films</small>
-    </a>
+  if (listName === "favorites") {
+    favorites = list;
+  } else {
+    watchlist = list;
+  }
 
-    <a href="#series" class="bottom-nav-item">
-      <span>▤</span>
-      <small>Séries</small>
-    </a>
+  saveStorage(storageKey, list);
+  updateDetailButtons();
+}
 
-    <a href="#animes" class="bottom-nav-item">
-      <span>▶</span>
-      <small>Animés</small>
-    </a>
+function updateDetailButtons() {
+  if (!currentItem) return;
 
-    <a href="#mon-compte" class="bottom-nav-item">
-      <span>♙</span>
-      <small>Profil</small>
-    </a>
-  </nav>
+  const id = itemId(currentItem);
+  const favoriteButton = $("#detail-favorite");
+  const watchlistButton = $("#detail-watchlist");
 
-  <!-- LECTEUR VIDÉO EXISTANT -->
-  <dialog id="player-dialog" class="player-dialog">
-    <div class="dialog-head">
-      <div>
-        <p class="eyebrow">LECTEUR BRH</p>
-        <h2 id="player-title">Lecture</h2>
-      </div>
+  if (favoriteButton) {
+    const active = favorites.includes(id);
+    favoriteButton.textContent = active
+      ? "♥ Dans mes favoris"
+      : "♡ Ajouter en favoris";
+    favoriteButton.setAttribute("aria-pressed", String(active));
+  }
 
-      <button id="close-player" class="close" type="button"
-        aria-label="Fermer">×</button>
-    </div>
+  if (watchlistButton) {
+    const active = watchlist.includes(id);
+    watchlistButton.textContent = active
+      ? "✓ Dans ma Watchlist"
+      : "+ Ajouter à la Watchlist";
+    watchlistButton.setAttribute("aria-pressed", String(active));
+  }
+}
 
-    <video id="player" controls playsinline preload="metadata"></video>
+$("#detail-favorite")?.addEventListener("click", () => {
+  if (currentItem) {
+    toggleSaved("favorites", STORAGE.favorites, currentItem);
+  }
+});
 
-    <p id="player-note" class="player-note">
-      La lecture dépend de la disponibilité et des droits de la source vidéo.
-    </p>
-  </dialog>
+$("#detail-watchlist")?.addEventListener("click", () => {
+  if (currentItem) {
+    toggleSaved("watchlist", STORAGE.watchlist, currentItem);
+  }
+});
 
-  <footer>
-    BRH · Ton cinéma privé · Tous droits des contenus réservés à leurs ayants droit.
-  </footer>
+/* =====================================================
+   SAISONS ET ÉPISODES
+===================================================== */
 
-  <script src="/app.js"></script>
+function renderSeasons(item) {
+  const section = $("#detail-seasons-section");
+  const select = $("#detail-season");
+  const episodeList = $("#detail-episodes");
 
-</body>
-</html>
+  if (!section || !select || !episodeList) return;
 
+  const seasons = item.seasons || [];
+
+  if (item.type === "film" || !seasons.length) {
+    section.hidden = true;
+    return;
+  }
+
+  section.hidden = false;
+  select.innerHTML = "";
+
+  seasons.forEach((season, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = season.name || `Saison ${season.number ?? index + 1}`;
+    select.appendChild(option);
+  });
+
+  function showEpisodes(index) {
+    const season = seasons[index];
+    episodeList.innerHTML = "";
+
+    (season?.episodes || []).forEach((episode, episodeIndex) => {
+      const button = document.createElement("button");
+      button.className = "episode-card";
+      button.type = "button";
+
+      const episodeNumber = episode.number ?? episodeIndex + 1;
+
+      button.innerHTML = `
+        <span class="episode-number">Épisode ${episodeNumber}</span>
+        <strong>${escapeHTML(episode.title || `Épisode ${episodeNumber}`)}</strong>
+        <span>${escapeHTML(episode.description || "")}</span>
+        <span class="episode-play">▶ Regarder</span>
+      `;
+
+      button.addEventListener("click", () => {
+        currentEpisode = episode;
+        play({
+          ...item,
+          title: `${item.title} — ${episode.title || `Épisode ${episodeNumber}`}`,
+          videoUrl: episode.videoUrl || episode.url,
+          description: episode.description || item.description
+        });
+      });
+
+      episodeList.appendChild(button);
+    });
+
+    if (!season?.episodes?.length) {
+      episodeList.innerHTML =
+        '<p class="empty-state">Les épisodes ne sont pas encore disponibles.</p>';
+    }
+  }
+
+  select.onchange = () => showEpisodes(Number(select.value));
+  showEpisodes(0);
+}
+
+/* =====================================================
+   LECTEUR BRH
+===================================================== */
+
+function play(item) {
+  if (!dialog || !player) return;
+
+  const playerTitle = $("#player-title");
+  const playerNote = $("#player-note");
+
+  if (playerTitle) playerTitle.textContent = item.title || "Lecture";
+
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+
+  if (item.videoUrl) {
+    player.src = item.videoUrl;
+    player.load();
+
+    if (playerNote) {
+      playerNote.textContent =
+        item.description || "Bonne séance sur BRH.";
+    }
+  } else {
+    if (playerNote) {
+      playerNote.textContent =
+        "Cette fiche est une démonstration : aucune vidéo n'est encore associée.";
+    }
+  }
+
+  currentItem = item;
+  currentEpisode = item;
+
+  dialog.showModal();
+}
+
+$("#close-player")?.addEventListener("click", () => {
+  player?.pause();
+  dialog?.close();
+});
+
+dialog?.addEventListener("click", event => {
+  if (event.target === dialog) {
+    player?.pause();
+    dialog.close();
+  }
+});
+
+/* =====================================================
+   HISTORIQUE ET REPRISE DE LECTURE
+===================================================== */
+
+function saveProgress() {
+  if (!currentItem || !player || !player.duration) return;
+
+  const id = itemId(currentItem);
+  const entry = {
+    id,
+    title: currentItem.title,
+    thumbnail: currentItem.thumbnail || "",
+    currentTime: player.currentTime,
+    duration: player.duration,
+    updatedAt: Date.now()
+  };
+
+  history = history.filter(item => item.id !== id);
+  history.unshift(entry);
+  history = history.slice(0, 30);
+
+  saveStorage(STORAGE.history, history);
+  renderHistory();
+}
+
+player?.addEventListener("timeupdate", () => {
+  // Sauvegarde périodique de la progression
+  if (Math.floor(player.currentTime) % 10 === 0) {
+    saveProgress();
+  }
+});
+
+function renderHistory() {
+  const list = $("#history-list");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (!history.length) {
+    list.innerHTML =
+      '<p class="empty-state">Tes programmes visionnés apparaîtront ici.</p>';
+    return;
+  }
+
+  history.forEach(entry => {
+    const item = findItem(entry.id);
+    if (!item) return;
+
+    const button = document.createElement("button");
+    button.className = "history-card";
+    button.type = "button";
+
+    const percentage = entry.duration
+      ? Math.min(100, Math.round(entry.currentTime / entry.duration * 100))
+      : 0;
+
+    button.innerHTML = `
+      <strong>${escapeHTML(entry.title)}</strong>
+      <span class="history-progress">
+        <span style="width:${percentage}%"></span>
+      </span>
+      <small>Reprendre à ${formatTime(entry.currentTime)}</small>
+    `;
+
+    button.addEventListener("click", () => {
+      openDetail(item);
+    });
+
+    list.appendChild(button);
+  });
+}
+
+function formatTime(seconds) {
+  const value = Math.floor(seconds || 0);
+  const minutes = Math.floor(value / 60);
+  const remainingSeconds = value % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+/* =====================================================
+   BANNIÈRE D'ACCUEIL
+===================================================== */
+
+function renderFeatured() {
+  const featuredButton = $("#featured-open") || $("#featured-play");
+  const featuredTitle = $("#featured-title");
+  const featuredImage = $("#featured-banner");
+
+  const featured = items.find(item =>
+    item.featured === true ||
+    item.title?.toLocaleLowerCase("fr").includes("one piece")
+  );
+
+  if (!featured) return;
+
+  if (featuredTitle) featuredTitle.textContent = featured.title;
+
+  if (featuredImage && featured.banner) {
+    featuredImage.style.backgroundImage = `url("${featured.banner}")`;
+  }
+
+  if (featuredButton) {
+    featuredButton.onclick = () => openDetail(featured);
+  }
+}
+
+/* =====================================================
+   RECHERCHE ET FILTRES
+===================================================== */
+
+filters.forEach(button => {
+  button.addEventListener("click", () => {
+    filters.forEach(filter =>
+      filter.classList.toggle("active", filter === button)
+    );
+
+    activeFilter = button.dataset.filter || "all";
+    render();
+  });
+});
+
+searchEl?.addEventListener("input", render);
+
+$$("[data-genre]").forEach(button => {
+  button.addEventListener("click", () => {
+    activeGenre = button.dataset.genre || "all";
+    render();
+  });
+});
+
+/* =====================================================
+   NAVIGATION MOBILE
+===================================================== */
+
+$$("[data-nav-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    activeFilter = button.dataset.navFilter;
+    closeDetail();
+
+    filters.forEach(filter => {
+      filter.classList.toggle(
+        "active",
+        filter.dataset.filter === activeFilter
+      );
+    });
+
+    render();
+    $("#catalogue")?.scrollIntoView({ behavior: "smooth" });
+  });
+});
+
+/* =====================================================
+   BRH AI — BOUTON PROVISOIRE
+===================================================== */
+
+$("#brh-ai")?.addEventListener("click", () => {
+  alert("BRH AI arrive prochainement.");
+});
+
+/* =====================================================
+   DÉCONNEXION
+===================================================== */
+
+async function logout() {
+  try {
+    await fetch("/api/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+  } finally {
+    location.replace("/");
+  }
+}
+
+$("#logout")?.addEventListener("click", logout);
+$("#profile-logout")?.addEventListener("click", logout);
+
+/* =====================================================
+   DÉMARRAGE
+===================================================== */
+
+loadCatalog();
